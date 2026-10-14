@@ -1,8 +1,10 @@
 [gd_scene format=3 uid="uid://dfr3uo1hfl5vd"]
 
 [ext_resource type="Script" uid="uid://kevfpaibf3uk" path="res://scripts/Main.gd" id="1_main"]
-[ext_resource type="Texture2D" uid="uid://bo4ofcets6aky" path="res://assets/ab997ed96ced19eb62986d3f947925d15b2661a16cbb33953aef82c37a4b955e.png" id="2_rvslj"]
+[ext_resource type="Theme" uid="uid://ck31lv8qk662c" path="res://scenes/joe_theme.tres" id="1_vcsgt"]
+[ext_resource type="Texture2D" uid="uid://ci5jtdh0t8akn" path="res://assets/title.png" id="2_rarhs"]
 [ext_resource type="AudioStream" uid="uid://cux1gtb7kvs1o" path="res://music/Pixel Draft.mp3" id="3_0bbpv"]
+[ext_resource type="Texture2D" uid="uid://crw41i3qjk3tu" path="res://assets/background.png" id="3_vcsgt"]
 
 [node name="Main" type="Control" unique_id=540999808]
 layout_mode = 3
@@ -11,13 +13,45 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("1_vcsgt")
 script = ExtResource("1_main")
 
 [node name="backgroundimg" type="Sprite2D" parent="." unique_id=1959591171]
 position = Vector2(643, 359.87497)
 scale = Vector2(0.7607655, 0.76115835)
-texture = ExtResource("2_rvslj")
+texture = ExtResource("2_rarhs")
+
+[node name="backgroundimg2" type="Sprite2D" parent="." unique_id=974746397]
+visible = false
+modulate = Color(1, 1, 1, 0.2627451)
+position = Vector2(643, 359.87497)
+scale = Vector2(0.7607655, 0.76115835)
+texture = ExtResource("3_vcsgt")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=246714036]
 stream = ExtResource("3_0bbpv")
 autoplay = true
+
+[node name="CompleteTraining" type="Button" parent="." unique_id=47100395]
+layout_mode = 0
+offset_left = 250.0
+offset_top = 506.0
+offset_right = 532.0
+offset_bottom = 593.0
+text = "Complete Training "
+
+[node name="SelectScenario" type="Button" parent="." unique_id=20994985]
+layout_mode = 0
+offset_left = 569.0
+offset_top = 526.0
+offset_right = 851.0
+offset_bottom = 613.0
+text = "Select Scenario"
+
+[node name="Exit" type="Button" parent="." unique_id=224605842]
+layout_mode = 0
+offset_left = 876.0
+offset_top = 514.0
+offset_right = 1158.0
+offset_bottom = 601.0
+text = "Exit"

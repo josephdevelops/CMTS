@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3 uid="uid://ck31lv8qk662c"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5luo6"]
+bg_color = Color(0, 0, 0, 0.81960785)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[resource]
+Button/styles/normal = SubResource("StyleBoxFlat_5luo6")
