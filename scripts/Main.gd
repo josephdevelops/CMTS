@@ -13,7 +13,14 @@ var save_manager := SaveManager.new()
 var saved_training: Dictionary = {}
 var response_selected: bool = false
 
-var is_title: bool = true
+var menu_box: VBoxContainer
+var resume_button: Button
+var menu_message: Label
+var replace_training_checkpoint := false
+
+@onready var start_button: Button = $CompleteTraining
+@onready var practice_button: Button = $SelectScenario
+@onready var exit_button: Button = $Exit
 
 var session_score: int = 0
 var session_max_score: int = 0
@@ -31,22 +38,8 @@ func _ready() -> void:
 
 	saved_training = save_manager.load_progress()
 	_build_layout()
-
-	$CompleteTraining.move_to_front()
-	$SelectScenario.move_to_front()
-	$Exit.move_to_front()
-
-	$CompleteTraining.text = "Start New Training"
-	$CompleteTraining.pressed.connect(_start_training_session)
-	$SelectScenario.pressed.connect(_start_practice_mode)
-	$Exit.pressed.connect(_quit_game)
-
+	_build_menu()
 	_show_main_menu()
-
-
-func _process(_delta: float) -> void:
-	$backgroundimg.visible = is_title
-	$backgroundimg2.visible = not is_title
 
 
 func _build_layout() -> void:
@@ -66,7 +59,7 @@ func _build_layout() -> void:
 	content_label = RichTextLabel.new()
 	content_label.fit_content = true
 	content_label.bbcode_enabled = true
-	content_label.custom_minimum_size = Vector2(900, 260)
+	content_label.custom_minimum_size.y = 260
 	content_label.add_theme_font_size_override("normal_font_size", 22)
 	root_box.add_child(content_label)
 
@@ -75,7 +68,7 @@ func _build_layout() -> void:
 	root_box.add_child(buttons_box)
 
 	footer_label = Label.new()
-	footer_label.text = "CMTS prototype: UI → Simulation Engine → Scenario Data → Results/Feedback"
+	footer_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_label.add_theme_font_size_override("font_size", 16)
 	root_box.add_child(footer_label)
@@ -85,40 +78,108 @@ func _build_layout() -> void:
 	footer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+func _build_menu() -> void:
+	menu_box = VBoxContainer.new()
+	menu_box.anchor_left = 0.08
+	menu_box.anchor_right = 0.92
+	menu_box.anchor_top = 1.0
+	menu_box.anchor_bottom = 1.0
+	menu_box.offset_top = -250
+	menu_box.offset_bottom = -36
+	menu_box.add_theme_constant_override("separation", 10)
+	add_child(menu_box)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	menu_box.add_child(actions)
+	for button in [start_button, practice_button, exit_button]:
+		button.reparent(actions, false)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 52
+		button.add_theme_font_size_override("font_size", 18)
+
+	start_button.text = "Start New Training"
+	start_button.pressed.connect(_start_training_session)
+	practice_button.pressed.connect(_start_practice_mode)
+	exit_button.pressed.connect(_quit_game)
+
+	resume_button = Button.new()
+	resume_button.custom_minimum_size.y = 46
+	resume_button.add_theme_font_size_override("font_size", 18)
+	resume_button.pressed.connect(_resume_training)
+	menu_box.add_child(resume_button)
+
+	var panel := PanelContainer.new()
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.04, 0.08, 0.10, 0.96)
+	panel_style.set_corner_radius_all(10)
+	panel_style.content_margin_left = 18
+	panel_style.content_margin_right = 18
+	panel_style.content_margin_top = 10
+	panel_style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", panel_style)
+	menu_box.add_child(panel)
+
+	menu_message = Label.new()
+	menu_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_message.add_theme_font_size_override("font_size", 18)
+	panel.add_child(menu_message)
+
+
 func _show_menu_buttons(should_show: bool) -> void:
-	$CompleteTraining.visible = should_show
-	$SelectScenario.visible = should_show
-	$Exit.visible = should_show
+	menu_box.visible = should_show
+	root_box.visible = not should_show
+	$backgroundimg.visible = should_show
+	$backgroundimg2.visible = not should_show
 
 
 func _clear_buttons() -> void:
 	for child in buttons_box.get_children():
+		buttons_box.remove_child(child)
 		child.queue_free()
 
 
 func _add_button(button_text: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = button_text
-	button.custom_minimum_size = Vector2(900, 48)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size.y = 48
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(callback)
 	buttons_box.add_child(button)
+	if buttons_box.get_child_count() == 1:
+		button.grab_focus.call_deferred()
 
 
 func _show_main_menu() -> void:
-	is_title = true
 	_show_menu_buttons(true)
 	_clear_buttons()
+	var available := not scenario_manager.get_scenarios().is_empty()
+	start_button.disabled = not available
+	practice_button.disabled = not available
+	resume_button.visible = available and not saved_training.is_empty()
+	var saved_scenarios: Array = saved_training.get("completed_scenarios", [])
+	resume_button.text = "View Results" if saved_scenarios.size() == scenario_manager.get_scenarios().size() else "Resume Saved Training"
 
-	title_label.text = ""
-	content_label.text = ""
-	footer_label.text = save_manager.last_error if not save_manager.last_error.is_empty() else " "
-	if not saved_training.is_empty():
-		_add_button("Resume Saved Training / View Results", Callable(self, "_resume_training"))
+	if not available:
+		menu_message.text = scenario_manager.load_error
+		exit_button.grab_focus.call_deferred()
+		return
+
+	if not save_manager.last_error.is_empty():
+		menu_message.text = save_manager.last_error
+	elif OS.has_feature("web"):
+		menu_message.text = ("Progress stays in this browser profile. Reopen the same link while online to resume or view results. "
+			+ "Starting new training replaces the previous session.")
+	else:
+		menu_message.text = "Progress stays on this device. Starting new training replaces the previous session."
+
+	var first_button := resume_button if resume_button.visible else start_button
+	first_button.grab_focus.call_deferred()
 
 
 func _show_scenario_select() -> void:
-	is_title = false
 	_show_menu_buttons(false)
 	_clear_buttons()
 
@@ -148,6 +209,7 @@ func _start_scenario(index: int) -> void:
 
 func _start_practice_mode() -> void:
 	is_training_session = false
+	footer_label.text = ""
 	session_score = 0
 	session_max_score = 0
 	completed_scenarios.clear()
@@ -157,7 +219,10 @@ func _start_practice_mode() -> void:
 
 
 func _start_training_session() -> void:
+	if scenario_manager.get_scenarios().is_empty():
+		return
 	is_training_session = true
+	replace_training_checkpoint = true
 	_reset_training_session()
 	_save_training()
 	_start_next_scenario()
@@ -203,7 +268,6 @@ func _start_next_scenario() -> void:
 
 func _show_current_scenario() -> void:
 	response_selected = false
-	is_title = false
 	_show_menu_buttons(false)
 	_clear_buttons()
 
@@ -262,7 +326,7 @@ func _select_response(option: Dictionary) -> void:
 	var result := feedback_system.build_feedback(option, scenario)
 	var scenario_id := str(scenario.get("id", ""))
 
-	if not completed_scenarios.has(scenario_id):
+	if is_training_session and not completed_scenarios.has(scenario_id):
 		completed_scenarios.append(scenario_id)
 		session_score += int(result.get("score", 0))
 
@@ -281,7 +345,6 @@ func _select_response(option: Dictionary) -> void:
 			)
 		})
 
-	if is_training_session:
 		_save_training()
 
 	title_label.text = (
@@ -290,8 +353,8 @@ func _select_response(option: Dictionary) -> void:
 	)
 
 	var score_text := (
-		"[b]Response score:[/b] %s / 3"
-		% result.get("score", 0)
+		"[b]Response score:[/b] %d / %d"
+		% [int(result.get("score", 0)), FeedbackSystem.MAX_RESPONSE_SCORE]
 	)
 
 	if is_training_session:
@@ -337,7 +400,6 @@ func _select_response(option: Dictionary) -> void:
 
 
 func _show_session_summary() -> void:
-	is_title = false
 	_show_menu_buttons(false)
 	_clear_buttons()
 
@@ -369,7 +431,7 @@ func _show_session_summary() -> void:
 
 	for entry in decision_history:
 		history_text += (
-			"• %s: %s (%s / 3)\n"
+			"• %s: %s (%d / %d)\n"
 			% [
 				entry.get(
 					"scenario_title",
@@ -379,10 +441,8 @@ func _show_session_summary() -> void:
 					"rating",
 					"Result"
 				),
-				entry.get(
-					"score",
-					0
-				)
+				int(entry.get("score", 0)),
+				FeedbackSystem.MAX_RESPONSE_SCORE
 			]
 		)
 
@@ -414,20 +474,24 @@ func _quit_game() -> void:
 
 
 func _save_training() -> void:
-	saved_training = {
+	var checkpoint := {
 		"version": 1,
 		"saved_at": Time.get_datetime_string_from_system(true),
 		"completed_scenarios": completed_scenarios.duplicate(),
 		"decision_history": decision_history.duplicate(true)
 	}
-	if save_manager.save_progress(saved_training):
-		footer_label.text = "Training progress saved on this device."
+	if save_manager.save_progress(checkpoint, replace_training_checkpoint):
+		saved_training = checkpoint
+		replace_training_checkpoint = false
+		footer_label.text = "Training progress saved."
 	else:
 		footer_label.text = save_manager.last_error
 
 
 func _resume_training() -> void:
 	is_training_session = true
+	replace_training_checkpoint = false
+	footer_label.text = ""
 	completed_scenarios.clear()
 	decision_history.clear()
 	session_score = 0
